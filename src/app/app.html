@@ -1,0 +1,87 @@
+<div class="min-vh-100 d-flex flex-column">
+  <header class="dt-navbar sticky-top">
+    <nav class="navbar navbar-expand-lg navbar-dark">
+      <div class="container-xl">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" routerLink="/dashboard">
+          <span class="dt-brand-badge">
+            <i class="bi bi-kanban-fill"></i>
+          </span>
+          <span>DevTrack <span class="text-info">Pro</span></span>
+        </a>
+
+        <button
+          class="navbar-toggler border-0"
+          type="button"
+          aria-label="Alternar navegación"
+          [attr.aria-expanded]="mobileMenuOpen"
+          (click)="toggleMobileMenu()"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" [class.show]="mobileMenuOpen">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+            <li class="nav-item">
+              <a
+                class="nav-link px-3 rounded-2"
+                routerLink="/dashboard"
+                routerLinkActive="active"
+                (click)="closeMobileMenu()"
+              >
+                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link px-3 rounded-2"
+                routerLink="/proyectos"
+                routerLinkActive="active"
+                (click)="closeMobileMenu()"
+              >
+                <i class="bi bi-folder2-open me-2"></i>Proyectos
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link px-3 rounded-2"
+                routerLink="/actividades"
+                routerLinkActive="active"
+                (click)="closeMobileMenu()"
+              >
+                <i class="bi bi-list-check me-2"></i>Actividades
+              </a>
+            </li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <a
+              class="btn btn-primary btn-sm px-3 fw-semibold"
+              routerLink="/proyectos/nuevo"
+              (click)="closeMobileMenu()"
+            >
+              <i class="bi bi-plus-lg me-1"></i>Nuevo Proyecto
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-grow-1 py-4">
+    <div class="container-xl">
+      <router-outlet />
+    </div>
+  </main>
+
+  <footer class="bg-white border-top py-3 mt-auto">
+    <div class="container-xl d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
+      <span>
+        <i class="bi bi-code-square me-1 text-primary"></i>
+        <strong>DevTrack Pro</strong> — Administración y Seguimiento de Proyectos de Software
+      </span>
+      <span>Angular 20 + JSON Server API REST</span>
+    </div>
+  </footer>
+</div>
+
+<app-toast-container />

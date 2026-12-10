@@ -1,0 +1,413 @@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Dashboard de Seguimiento de Proyectos</h1>
+    <p class="text-muted mb-0">
+      Indicadores en tiempo real, comparativa de esfuerzo y detección automática de atrasos.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="loadData()" [disabled]="loading()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Actualizar datos
+    </button>
+    <a routerLink="/proyectos/nuevo" class="btn btn-primary btn-sm fw-semibold">
+      <i class="bi bi-plus-circle me-1"></i>Nuevo Proyecto
+    </a>
+  </div>
+</div>
+
+<!-- Filtros combinables -->
+<div class="dt-card p-3 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-sm-4 col-lg-3">
+      <label for="dash-resp" class="form-label small fw-semibold text-muted mb-1">
+        <i class="bi bi-person me-1"></i>Responsable
+      </label>
+      <select
+        id="dash-resp"
+        class="form-select form-select-sm"
+        [ngModel]="selectedResponsible()"
+        (ngModelChange)="selectedResponsible.set($event)"
+      >
+        <option value="">Todos los responsables</option>
+        @for (resp of allResponsibles(); track resp) {
+          <option [value]="resp">{{ resp }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-12 col-sm-4 col-lg-3">
+      <label for="dash-status" class="form-label small fw-semibold text-muted mb-1">
+        <i class="bi bi-flag me-1"></i>Estado del proyecto
+      </label>
+      <select
+        id="dash-status"
+        class="form-select form-select-sm"
+        [ngModel]="selectedStatus()"
+        (ngModelChange)="selectedStatus.set($event)"
+      >
+        <option value="">Todos los estados</option>
+        @for (st of projectStatuses; track st) {
+          <option [value]="st">{{ st }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-12 col-sm-4 col-lg-3">
+      <label for="dash-prio" class="form-label small fw-semibold text-muted mb-1">
+        <i class="bi bi-exclamation-circle me-1"></i>Prioridad
+      </label>
+      <select
+        id="dash-prio"
+        class="form-select form-select-sm"
+        [ngModel]="selectedPriority()"
+        (ngModelChange)="selectedPriority.set($event)"
+      >
+        <option value="">Todas las prioridades</option>
+        @for (prio of priorities; track prio) {
+          <option [value]="prio">{{ prio }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-12 col-lg-3 d-flex justify-content-lg-end align-items-center gap-2">
+      @if (hasActiveFilters()) {
+        <span class="badge bg-primary-subtle text-primary text-nowrap">
+          {{ activeFilterCount() }} activo{{ activeFilterCount() > 1 ? 's' : '' }}
+        </span>
+      }
+      <button
+        type="button"
+        class="btn btn-sm w-100 w-lg-auto"
+        [class.btn-outline-danger]="hasActiveFilters()"
+        [class.btn-outline-secondary]="!hasActiveFilters()"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        <i class="bi bi-x-circle me-1"></i>Limpiar filtros
+      </button>
+    </div>
+  </div>
+</div>
+
+@if (errorMessage()) {
+  <div class="alert alert-danger d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+    <div>
+      <i class="bi bi-exclamation-octagon-fill me-2"></i>{{ errorMessage() }}
+    </div>
+    <button type="button" class="btn btn-sm btn-danger" (click)="loadData()">Reintentar</button>
+  </div>
+}
+
+@if (loading()) {
+  <div class="dt-card p-5 text-center">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <p class="text-muted mb-0">Cargando métricas del dashboard...</p>
+  </div>
+} @else if (!errorMessage() || projects().length > 0) {
+  <!-- Alerta visual destacada cuando hay actividades atrasadas -->
+  @if (totalOverdueActivities() > 0) {
+    <div class="alert alert-danger border-danger d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4 shadow-sm">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-bell-fill fs-4 text-danger"></i>
+        <div>
+          <strong>Alerta de seguimiento:</strong> Se detectaron
+          <strong>{{ totalOverdueActivities() }}</strong>
+          actividad{{ totalOverdueActivities() > 1 ? 'es' : '' }} atrasada{{ totalOverdueActivities() > 1 ? 's' : '' }}
+          que superaron su fecha límite sin completarse.
+        </div>
+      </div>
+      <a routerLink="/actividades" class="btn btn-sm btn-danger text-nowrap">
+        Revisar actividades
+      </a>
+    </div>
+  }
+
+  <!-- Tarjetas KPI -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="dt-kpi-card p-3 h-100 d-flex align-items-center justify-content-between">
+        <div>
+          <div class="small text-muted fw-semibold">Proyectos Registrados</div>
+          <div class="fs-2 fw-bold lh-sm my-1">{{ totalProjects() }}</div>
+          <div class="small text-muted">Avance promedio: <strong>{{ averageProgress() }}%</strong></div>
+        </div>
+        <div class="dt-kpi-icon bg-primary-subtle text-primary">
+          <i class="bi bi-folder-fill"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="dt-kpi-card p-3 h-100 d-flex align-items-center justify-content-between">
+        <div>
+          <div class="small text-muted fw-semibold">Proyectos Activos</div>
+          <div class="fs-2 fw-bold text-primary lh-sm my-1">{{ activeProjects() }}</div>
+          <div class="small text-muted">En estado <em>En proceso</em></div>
+        </div>
+        <div class="dt-kpi-icon bg-info-subtle text-info-emphasis">
+          <i class="bi bi-lightning-charge-fill"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="dt-kpi-card p-3 h-100 d-flex align-items-center justify-content-between">
+        <div>
+          <div class="small text-muted fw-semibold">Proyectos Finalizados</div>
+          <div class="fs-2 fw-bold text-success lh-sm my-1">{{ finalizedProjects() }}</div>
+          <div class="small text-muted">Entregados al 100%</div>
+        </div>
+        <div class="dt-kpi-icon bg-success-subtle text-success">
+          <i class="bi bi-check-circle-fill"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div
+        class="dt-kpi-card p-3 h-100 d-flex align-items-center justify-content-between"
+        [class.border-danger]="totalOverdueActivities() > 0"
+        [class.border-2]="totalOverdueActivities() > 0"
+        [class.bg-danger-subtle]="totalOverdueActivities() > 0"
+      >
+        <div>
+          <div
+            class="small fw-semibold"
+            [class.text-danger]="totalOverdueActivities() > 0"
+            [class.text-muted]="totalOverdueActivities() === 0"
+          >
+            Actividades Atrasadas
+          </div>
+          <div
+            class="fs-2 fw-bold lh-sm my-1"
+            [class.text-danger]="totalOverdueActivities() > 0"
+          >
+            {{ totalOverdueActivities() }}
+          </div>
+          <div
+            class="small"
+            [class.text-danger]="totalOverdueActivities() > 0"
+            [class.text-muted]="totalOverdueActivities() === 0"
+          >
+            {{ totalOverdueActivities() > 0 ? '¡Atención prioritaria!' : 'Todo al día' }}
+          </div>
+        </div>
+        <div
+          class="dt-kpi-icon"
+          [class.bg-danger]="totalOverdueActivities() > 0"
+          [class.text-white]="totalOverdueActivities() > 0"
+          [class.bg-secondary-subtle]="totalOverdueActivities() === 0"
+          [class.text-secondary]="totalOverdueActivities() === 0"
+        >
+          <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (filteredProjectMetrics().length === 0) {
+    <div class="dt-card p-5 text-center text-muted mb-4">
+      <i class="bi bi-bar-chart display-5 d-block mb-2"></i>
+      <h5 class="text-dark fw-semibold">Sin proyectos para la combinación de filtros actual</h5>
+      <p class="mb-3">Limpia o ajusta los filtros para visualizar las gráficas y comparativas.</p>
+      <button type="button" class="btn btn-outline-primary btn-sm" (click)="clearFilters()">
+        Mostrar todos los proyectos
+      </button>
+    </div>
+  } @else {
+    <!-- Gráficas dinámicas Chart.js -->
+    <div class="row g-4 mb-4">
+      <div class="col-12 col-lg-6">
+        <div class="dt-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h2 class="h6 fw-bold mb-0">Porcentaje de Avance por Proyecto</h2>
+              <small class="text-muted">Calculado según actividades completadas</small>
+            </div>
+            <span class="badge bg-primary-subtle text-primary">Dinámica</span>
+          </div>
+          <div style="position: relative; height: 290px;">
+            <canvas #progressCanvas></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="dt-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h2 class="h6 fw-bold mb-0">Horas Estimadas vs. Horas Reales</h2>
+              <small class="text-muted">
+                Total filtrado: <strong>{{ totalEstimatedHours() }}h est.</strong> vs
+                <strong>{{ totalActualHours() }}h reales</strong>
+              </small>
+            </div>
+            <span class="badge bg-warning-subtle text-warning-emphasis">Comparativa</span>
+          </div>
+          <div style="position: relative; height: 290px;">
+            <canvas #hoursCanvas></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla comparativa de proyectos -->
+    <div class="dt-card overflow-hidden mb-4">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="h6 fw-bold mb-0">Seguimiento y Comparativa de Horas por Proyecto</h2>
+          <small class="text-muted">Haz clic en cualquier proyecto para gestionar sus actividades</small>
+        </div>
+        <a routerLink="/proyectos" class="btn btn-outline-primary btn-sm">Ver todos</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Proyecto</th>
+              <th>Responsable</th>
+              <th>Prioridad</th>
+              <th>Estado</th>
+              <th style="min-width: 170px;">Avance</th>
+              <th>Horas Est.</th>
+              <th>Horas Reales</th>
+              <th>Desviación</th>
+              <th class="text-end pe-3">Atrasos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredProjectMetrics(); track item.project.id) {
+              @let projectOverdues = getFilteredProjectOverdueCount(item.project.id);
+              <tr [class.dt-overdue-row]="projectOverdues > 0">
+                <td class="ps-3">
+                  <span class="dt-code-pill me-2">{{ item.project.codigo }}</span>
+                  <a
+                    [routerLink]="['/proyectos', item.project.id]"
+                    class="fw-semibold text-decoration-none text-dark"
+                  >
+                    {{ item.project.nombre }}
+                  </a>
+                </td>
+                <td>{{ item.project.responsable }}</td>
+                <td>
+                  <span class="badge rounded-pill" [class]="getPriorityClass(item.project.prioridad)">
+                    {{ item.project.prioridad }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge rounded-pill" [class]="getProjectStatusClass(item.project.estado)">
+                    {{ item.project.estado }}
+                  </span>
+                </td>
+                <td>
+                  <div class="d-flex justify-content-between small mb-1">
+                    <strong>{{ item.progressPercentage }}%</strong>
+                    <span class="text-muted">{{ item.completedActivities }}/{{ item.totalActivities }}</span>
+                  </div>
+                  <div class="progress dt-progress">
+                    <div
+                      class="progress-bar"
+                      [class.bg-success]="item.progressPercentage === 100"
+                      [class.bg-primary]="item.progressPercentage < 100"
+                      [style.width.%]="item.progressPercentage"
+                    ></div>
+                  </div>
+                </td>
+                <td class="fw-semibold">{{ item.estimatedHours }}h</td>
+                <td class="fw-semibold">{{ item.actualHours }}h</td>
+                <td>
+                  @if (item.hoursDifference > 0) {
+                    <span class="badge bg-danger-subtle text-danger">+{{ item.hoursDifference }}h</span>
+                  } @else if (item.hoursDifference < 0) {
+                    <span class="badge bg-success-subtle text-success">{{ item.hoursDifference }}h</span>
+                  } @else {
+                    <span class="badge bg-secondary-subtle text-secondary">0h</span>
+                  }
+                </td>
+                <td class="text-end pe-3">
+                  @if (projectOverdues > 0) {
+                    <span class="badge bg-danger">
+                      <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ projectOverdues }}
+                    </span>
+                  } @else {
+                    <span class="badge bg-success-subtle text-success">0</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- Panel de Actividades Atrasadas -->
+  @if (overdueAlerts().length > 0) {
+    <div class="dt-card border-danger-subtle overflow-hidden">
+      <div class="p-3 bg-danger-subtle border-bottom border-danger-subtle d-flex justify-content-between align-items-center">
+        <div class="text-danger fw-bold">
+          <i class="bi bi-exclamation-octagon-fill me-2"></i>
+          Detalle de Actividades Atrasadas ({{ overdueAlerts().length }})
+        </div>
+        <small class="text-danger">Ordenadas por mayor número de días vencidos</small>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Actividad</th>
+              <th>Proyecto</th>
+              <th>Responsable</th>
+              <th>Prioridad</th>
+              <th>Fecha límite</th>
+              <th>Retraso</th>
+              <th>Estado</th>
+              <th class="text-end pe-3">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (alert of overdueAlerts(); track alert.activity.id) {
+              <tr class="dt-overdue-row">
+                <td class="ps-3">
+                  <span class="dt-code-pill me-2">{{ alert.activity.codigo }}</span>
+                  <span class="badge bg-danger me-2">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                  </span>
+                  <span class="fw-semibold">{{ alert.activity.nombre }}</span>
+                </td>
+                <td>
+                  @if (alert.project) {
+                    <span class="fw-semibold">{{ alert.project.codigo }}</span> — {{ alert.project.nombre }}
+                  }
+                </td>
+                <td>{{ alert.activity.responsable }}</td>
+                <td>
+                  <span class="badge rounded-pill" [class]="getPriorityClass(alert.activity.prioridad)">
+                    {{ alert.activity.prioridad }}
+                  </span>
+                </td>
+                <td class="text-danger fw-bold">{{ alert.activity.fechaLimite }}</td>
+                <td>
+                  <span class="badge bg-danger">
+                    {{ alert.overdueDays }} día{{ alert.overdueDays > 1 ? 's' : '' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge bg-warning text-dark">{{ alert.activity.estado }}</span>
+                </td>
+                <td class="text-end pe-3">
+                  <a
+                    [routerLink]="['/proyectos', alert.activity.proyectoId]"
+                    class="btn btn-sm btn-outline-danger"
+                  >
+                    Gestionar
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}

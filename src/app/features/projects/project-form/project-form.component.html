@@ -1,0 +1,273 @@
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <nav aria-label="breadcrumb" class="mb-1">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a routerLink="/proyectos">Proyectos</a></li>
+        <li class="breadcrumb-item active">
+          {{ isEditMode() ? 'Editar proyecto' : 'Nuevo proyecto' }}
+        </li>
+      </ol>
+    </nav>
+    <h1 class="h3 fw-bold mb-0">
+      {{ isEditMode() ? 'Editar Proyecto' : 'Registrar Nuevo Proyecto' }}
+    </h1>
+  </div>
+  <a
+    [routerLink]="isEditMode() && projectId() ? ['/proyectos', projectId()] : ['/proyectos']"
+    class="btn btn-outline-secondary btn-sm"
+  >
+    <i class="bi bi-arrow-left me-1"></i>Volver
+  </a>
+</div>
+
+@if (loading()) {
+  <div class="dt-card p-5 text-center">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <p class="text-muted mb-0">Cargando información del proyecto...</p>
+  </div>
+} @else if (loadError()) {
+  <div class="alert alert-danger d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+    <div>
+      <i class="bi bi-exclamation-octagon-fill me-2"></i>{{ loadError() }}
+    </div>
+    <button type="button" class="btn btn-sm btn-danger" (click)="retryLoad()">Reintentar</button>
+  </div>
+} @else {
+  <div class="dt-card p-4">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="row g-3">
+        <!-- Código único -->
+        <div class="col-12 col-md-4">
+          <label for="codigo" class="form-label fw-semibold">
+            Identificador (Código único) <span class="text-danger">*</span>
+          </label>
+          <input
+            id="codigo"
+            type="text"
+            class="form-control text-uppercase"
+            placeholder="Ej. PRJ-006"
+            formControlName="codigo"
+            [class.is-invalid]="hasFieldError('codigo')"
+          />
+          @if (hasFieldError('codigo')) {
+            <div class="invalid-feedback">
+              @if (form.controls.codigo.hasError('required') || form.controls.codigo.hasError('blank')) {
+                El identificador del proyecto es obligatorio.
+              } @else if (form.controls.codigo.hasError('duplicateCode')) {
+                Ya existe otro proyecto registrado con este código identificador.
+              } @else if (form.controls.codigo.hasError('maxlength')) {
+                El código no debe superar 20 caracteres.
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Nombre -->
+        <div class="col-12 col-md-8">
+          <label for="nombre" class="form-label fw-semibold">
+            Nombre del proyecto <span class="text-danger">*</span>
+          </label>
+          <input
+            id="nombre"
+            type="text"
+            class="form-control"
+            placeholder="Ej. Plataforma de Facturación Electrónica"
+            formControlName="nombre"
+            [class.is-invalid]="hasFieldError('nombre')"
+          />
+          @if (hasFieldError('nombre')) {
+            <div class="invalid-feedback">El nombre del proyecto es obligatorio.</div>
+          }
+        </div>
+
+        <!-- Cliente -->
+        <div class="col-12 col-md-6">
+          <label for="cliente" class="form-label fw-semibold">
+            Cliente <span class="text-danger">*</span>
+          </label>
+          <input
+            id="cliente"
+            type="text"
+            class="form-control"
+            placeholder="Nombre de la empresa o cliente"
+            formControlName="cliente"
+            [class.is-invalid]="hasFieldError('cliente')"
+          />
+          @if (hasFieldError('cliente')) {
+            <div class="invalid-feedback">El cliente es obligatorio.</div>
+          }
+        </div>
+
+        <!-- Responsable -->
+        <div class="col-12 col-md-6">
+          <label for="responsable" class="form-label fw-semibold">
+            Responsable del proyecto <span class="text-danger">*</span>
+          </label>
+          <input
+            id="responsable"
+            type="text"
+            class="form-control"
+            placeholder="Líder técnico o gerente de proyecto"
+            formControlName="responsable"
+            [class.is-invalid]="hasFieldError('responsable')"
+          />
+          @if (hasFieldError('responsable')) {
+            <div class="invalid-feedback">El responsable es obligatorio.</div>
+          }
+        </div>
+
+        <!-- Descripción -->
+        <div class="col-12">
+          <label for="descripcion" class="form-label fw-semibold">
+            Descripción <span class="text-danger">*</span>
+          </label>
+          <textarea
+            id="descripcion"
+            rows="3"
+            class="form-control"
+            placeholder="Describe el alcance, objetivos y entregables del proyecto..."
+            formControlName="descripcion"
+            [class.is-invalid]="hasFieldError('descripcion')"
+          ></textarea>
+          @if (hasFieldError('descripcion')) {
+            <div class="invalid-feedback">La descripción del proyecto es obligatoria.</div>
+          }
+        </div>
+
+        <!-- Fecha de inicio -->
+        <div class="col-12 col-md-3">
+          <label for="fechaInicio" class="form-label fw-semibold">
+            Fecha de inicio <span class="text-danger">*</span>
+          </label>
+          <input
+            id="fechaInicio"
+            type="date"
+            class="form-control"
+            formControlName="fechaInicio"
+            [class.is-invalid]="
+              hasFieldError('fechaInicio') ||
+              ((form.touched || form.dirty) &&
+                (form.hasError('invalidDateRange') || form.hasError('activitiesOutsideRange')))
+            "
+          />
+          @if (hasFieldError('fechaInicio')) {
+            <div class="invalid-feedback">La fecha de inicio es obligatoria.</div>
+          }
+        </div>
+
+        <!-- Fecha de entrega -->
+        <div class="col-12 col-md-3">
+          <label for="fechaEntrega" class="form-label fw-semibold">
+            Fecha de entrega <span class="text-danger">*</span>
+          </label>
+          <input
+            id="fechaEntrega"
+            type="date"
+            class="form-control"
+            formControlName="fechaEntrega"
+            [min]="form.controls.fechaInicio.value"
+            [class.is-invalid]="
+              hasFieldError('fechaEntrega') ||
+              ((form.touched || form.dirty) &&
+                (form.hasError('invalidDateRange') || form.hasError('activitiesOutsideRange')))
+            "
+          />
+          @if (hasFieldError('fechaEntrega')) {
+            <div class="invalid-feedback">La fecha de entrega es obligatoria.</div>
+          }
+        </div>
+
+        <!-- Prioridad -->
+        <div class="col-12 col-md-3">
+          <label for="prioridad" class="form-label fw-semibold">
+            Prioridad <span class="text-danger">*</span>
+          </label>
+          <select
+            id="prioridad"
+            class="form-select"
+            formControlName="prioridad"
+            [class.is-invalid]="hasFieldError('prioridad')"
+          >
+            @for (prio of priorities; track prio) {
+              <option [value]="prio">{{ prio }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Estado -->
+        <div class="col-12 col-md-3">
+          <label for="estado" class="form-label fw-semibold">
+            Estado <span class="text-danger">*</span>
+          </label>
+          <select
+            id="estado"
+            class="form-select"
+            formControlName="estado"
+            [class.is-invalid]="hasFieldError('estado')"
+          >
+            @for (st of statuses; track st) {
+              <option [value]="st">{{ st }}</option>
+            }
+          </select>
+          @if (hasFieldError('estado') && form.controls.estado.hasError('unfinishedActivities')) {
+            <div class="invalid-feedback">
+              No se puede marcar como <strong>Finalizado</strong> porque aún existen
+              {{ unfinishedActivitiesCount() }} actividad(es) en estado Pendiente o En proceso.
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Alertas de validación cruzada -->
+      @if (form.hasError('invalidDateRange') && (form.touched || form.dirty)) {
+        <div class="alert alert-danger mt-3 mb-0 small">
+          <i class="bi bi-calendar-x-fill me-2"></i>
+          <strong>Fechas inválidas:</strong> La fecha de entrega no puede ser anterior a la fecha de inicio.
+        </div>
+      }
+
+      @if (form.hasError('activitiesOutsideRange')) {
+        <div class="alert alert-danger mt-3 mb-0 small">
+          <i class="bi bi-calendar-event-fill me-2"></i>
+          <strong>Conflicto con actividades registradas:</strong> Hay
+          {{ form.getError('activitiesOutsideRange').count }} actividad(es)
+          ({{ form.getError('activitiesOutsideRange').codes }}) cuya fecha límite quedaría fuera del
+          rango seleccionado. Ajusta primero las actividades o amplía las fechas del proyecto.
+        </div>
+      }
+
+      @if (isEditMode() && unfinishedActivitiesCount() > 0) {
+        <div class="alert alert-info mt-3 mb-0 small">
+          <i class="bi bi-info-circle-fill me-2"></i>
+          Este proyecto tiene actualmente <strong>{{ unfinishedActivitiesCount() }}</strong>
+          actividad(es) en estado <em>Pendiente</em> o <em>En proceso</em>. Por regla de negocio no
+          podrá pasar a estado <strong>Finalizado</strong> hasta completarlas todas.
+        </div>
+      }
+
+      @if (submitError()) {
+        <div class="alert alert-danger mt-3 mb-0 small">
+          <i class="bi bi-exclamation-octagon-fill me-2"></i>{{ submitError() }}
+        </div>
+      }
+
+      <hr class="my-4" />
+
+      <div class="d-flex justify-content-end gap-2">
+        <a
+          [routerLink]="isEditMode() && projectId() ? ['/proyectos', projectId()] : ['/proyectos']"
+          class="btn btn-outline-secondary"
+        >
+          Cancelar
+        </a>
+        <button type="submit" class="btn btn-primary px-4 fw-semibold" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          <i class="bi bi-check-lg me-1"></i>
+          {{ isEditMode() ? 'Guardar Cambios' : 'Registrar Proyecto' }}
+        </button>
+      </div>
+    </form>
+  </div>
+}
